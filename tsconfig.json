@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "outDir": "./dist-tsc/",
+    "noImplicitAny": true,
+    "strict": true,
+    "module": "es6",
+    "target": "es2017",
+    "lib": ["dom", "es2020"],
+    "jsx": "react",
+    "allowJs": false,
+    "moduleResolution": "node",
+    "esModuleInterop": true,
+    "skipLibCheck": true
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "tests"]
+}
