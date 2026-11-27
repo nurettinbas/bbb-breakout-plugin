@@ -134,3 +134,15 @@ dist
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+
+# This project
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+*.pem
+*.key
+
+# Broader env ignore; keep the example
+.env.*
+!.env.example

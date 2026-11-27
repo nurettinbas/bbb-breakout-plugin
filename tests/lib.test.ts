@@ -109,9 +109,19 @@ test('readJoinData accepts prefixed and plain parameter names', () => {
 });
 
 test('safePlanUrl only allows https (or localhost)', () => {
-  assert.equal(safePlanUrl('http://evil.example/x', 'https://api.corpitall.com/p'), 'https://api.corpitall.com/p');
+  assert.equal(safePlanUrl('http://evil.example/x', 'https://api.example.com/p'), 'https://api.example.com/p');
   assert.equal(safePlanUrl('http://localhost:8000/p', ''), 'http://localhost:8000/p');
   assert.equal(safePlanUrl('javascript:alert(1)', 'nope'), '');
+});
+
+test('parsePlan caps rooms and people per room', () => {
+  const rooms = Array.from({ length: 25 }, (_, i) => ({
+    name: `R${i + 1}`,
+    people: Array.from({ length: 120 }, (_, j) => `u${i}-${j}`),
+  }));
+  const plan = parsePlan({ rooms });
+  assert.equal(plan.rooms.length, 20);
+  assert.equal(plan.rooms[0].people.length, 100);
 });
 
 import { breakoutState, formatRemaining } from '../src/lib/breakouts.ts';

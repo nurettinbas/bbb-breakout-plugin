@@ -1,6 +1,7 @@
 import type { BreakoutPlan, PlanPerson, PlanRoom } from './types';
 
 export const MAX_ROOMS = 20;
+export const MAX_PEOPLE_PER_ROOM = 100;
 export const DEFAULT_DURATION = 15;
 export const MAX_DURATION = 999;
 
@@ -32,7 +33,7 @@ function person(raw: unknown): PlanPerson | null {
 }
 
 /**
- * Validates the JSON body returned by Corpitall's `/bbb-plugin/breakout-plan`.
+ * Validates the JSON body returned by the LMS plan endpoint.
  * Unknown fields are ignored. Throws when the body is not a plan.
  */
 export function parsePlan(body: unknown): BreakoutPlan {
@@ -51,6 +52,7 @@ export function parsePlan(body: unknown): BreakoutPlan {
     if (!name) continue;
     const people: PlanPerson[] = [];
     for (const rawPerson of Array.isArray(roomSource.people) ? roomSource.people : []) {
+      if (people.length >= MAX_PEOPLE_PER_ROOM) break;
       const p = person(rawPerson);
       if (!p || seen.has(p.key)) continue;
       seen.add(p.key);

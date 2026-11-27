@@ -3,9 +3,11 @@ const CopyWebpackPlugin = require('copy-webpack-plugin');
 const path = require('path');
 const webpack = require('webpack');
 
-// Fallback plan endpoint, used only when the join did not carry one
-// (Corpitall normally sends it with the moderator join as userdata-breakout_plan_url).
-const DEFAULT_PLAN_URL = process.env.BREAKOUT_PLAN_URL || 'https://api.corpitall.com/bbb-plugin/breakout-plan';
+// Fallback plan endpoint, used only when the BBB join did not include
+// userdata-breakout_plan_url. Set at build time; leave unset for no fallback.
+// Corpitall production build:
+//   BREAKOUT_PLAN_URL=https://api.corpitall.com/bbb-plugin/breakout-plan npm run build
+const DEFAULT_PLAN_URL = process.env.BREAKOUT_PLAN_URL || '';
 
 module.exports = {
   entry: './src/index.tsx',

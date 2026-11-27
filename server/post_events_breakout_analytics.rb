@@ -37,7 +37,13 @@ OptionParser.new do |opts|
 end.parse!
 raise 'Missing required -m option.' if options[:meeting_id].nil?
 
-meeting_id = options[:meeting_id]
+def safe_id(value, label)
+  id = value.to_s
+  raise "#{label} is invalid" unless id.match?(/\A[A-Za-z0-9._-]{1,200}\z/)
+  id
+end
+
+meeting_id = safe_id(options[:meeting_id], 'meeting_id')
 props = YAML.safe_load(File.open('../../core/scripts/bigbluebutton.yml'))
 events_dir = props['events_dir']
 meeting_events_dir = "#{events_dir}/#{meeting_id}"
@@ -106,8 +112,7 @@ begin
   elsif !xml_attr(metadata, 'analytics-callback-url').nil?
     BigBlueButton.logger.info('breakout already has its own analytics-callback-url, skipped')
   else
-    parent_id = xml_attr(breakout, 'parentMeetingId', 'parentId')
-    raise 'parent meeting id is missing' if parent_id.nil?
+    parent_id = safe_id(xml_attr(breakout, 'parentMeetingId', 'parentId'), 'parent meeting id')
 
     parent_meta = parent_metadata(props, events_dir, parent_id)
     parent_url = parent_meta['analytics-callback-url'].to_s.strip
