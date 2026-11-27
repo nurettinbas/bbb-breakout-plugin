@@ -169,3 +169,35 @@ test('main room recording is started once, only in the main room by a moderator'
   assert.equal(readJoin2([{ parameter: 'userdata-breakout_main_autorecord', value: 'true' }]).mainAutoRecord, true);
   assert.equal(readJoin2([]).mainAutoRecord, false);
 });
+
+import { pickMessages, format, translator, directionOf } from '../src/i18n/index.ts';
+import { LOCALES, tr } from '../src/i18n/locales.ts';
+
+test('pickMessages follows the BBB locale with sensible fallbacks', () => {
+  assert.equal(pickMessages('tr'), LOCALES.tr);
+  assert.equal(pickMessages('en-US'), LOCALES.en);
+  assert.equal(pickMessages('pt_BR', 'en'), LOCALES.en);
+  assert.equal(pickMessages('de_DE', 'en'), LOCALES.de);
+  assert.equal(pickMessages(undefined, undefined), LOCALES.en);
+});
+
+test('format fills placeholders and keeps unknown ones', () => {
+  assert.equal(format('Planda {count} oda var; en fazla {limit}.', { count: 20, limit: 16 }), 'Planda 20 oda var; en fazla 16.');
+  assert.equal(format('Kalan {remaining}', {}), 'Kalan {remaining}');
+  assert.equal(translator(LOCALES.en)('peopleInRoom', { count: 3 }), '3 people');
+});
+
+test('every language has every key and the same placeholders as Turkish', () => {
+  const placeholders = (text: string) => (text.match(/\{\w+\}/g) || []).sort().join(',');
+  for (const [code, messages] of Object.entries(LOCALES)) {
+    for (const key of Object.keys(tr) as (keyof typeof tr)[]) {
+      assert.ok(messages[key], `${code}.${key} missing`);
+      assert.equal(placeholders(messages[key]), placeholders(tr[key]), `${code}.${key} placeholders`);
+    }
+  }
+});
+
+test('directionOf marks Arabic as right-to-left', () => {
+  assert.equal(directionOf('ar'), 'rtl');
+  assert.equal(directionOf('tr'), 'ltr');
+});

@@ -10,6 +10,7 @@ A [BigBlueButton](https://bigbluebutton.org/) 3.0 plugin that starts **pre-plann
 - Optional breakout recording (`record: true` on the mutation, together with the meeting's `breakoutRoomsRecord` create parameter)
 - If the BBB server rejects a newer mutation shape, the plugin retries older payloads
 - Optional server-side Ruby script so recorded breakout rooms can still send analytics callbacks
+- Follows the language chosen in BBB: Turkish, English, German, French, Russian and Arabic (right-to-left). Other languages fall back to BBB's fallback locale, then English. Strings live in `src/i18n/locales.ts` and are bundled into the JS file, so there is no extra folder to deploy
 
 ## Requirements
 
@@ -252,5 +253,7 @@ See [SECURITY.md](SECURITY.md) to report a vulnerability and [CONTRIBUTING.md](C
 ## Kısa Türkçe özet
 
 Bu eklenti, BBB 3.0 toplantısında önceden planlanmış alt odaları (adlar, kişiler, süre, seçenekler) moderatörün **+** menüsünden tek tıkla açar. Kurulum: `npm run build` çıktısını BBB sunucusundaki `/var/www/bigbluebutton-default/assets/plugins/bbb-breakout-plugin/` klasörüne kopyalayın, manifest adresini `create` içindeki `pluginManifests` (veya `bbb-web.properties`) ile verin, moderatör katılırken imzalı `userdata-breakout_plan_token` ve `https` plan adresini ekleyin. Ayrıntılar ve güvenlik notları yukarıdaki İngilizce bölümlerdedir.
+
+Eklenti, kullanıcının BBB'de seçtiği dilde açılır: Türkçe, İngilizce, Almanca, Fransızca, Rusça ve Arapça. Bu listede olmayan bir dil seçilirse İngilizce açılır. Metinler `src/i18n/locales.ts` dosyasındadır ve derlenen JS dosyasının içine girer, sunucuya ayrı bir dil klasörü kopyalanmaz.
 
 Corpitall üretim derlemesi için: `BREAKOUT_PLAN_URL=https://api.corpitall.com/bbb-plugin/breakout-plan npm run build`. Canlı katılımda plan adresi zaten join userdata ile gider; bu değişken yalnızca yedek içindir.

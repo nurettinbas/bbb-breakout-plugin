@@ -5,6 +5,7 @@ import {
   ActionButtonDropdownOption,
   BbbPluginSdk,
   FloatingWindow,
+  IntlLocaleUiDataNames,
   NotificationTypeUiCommand,
   PluginApi,
   pluginLogger,
@@ -25,7 +26,7 @@ import {
 } from '../../lib/breakouts';
 import { MeetingRecordingRow, shouldStartMainRecording } from '../../lib/recording';
 import { Panel } from './panel';
-import { messages } from './messages';
+import { directionOf, pickMessages, translator, type MessageKey } from '../../i18n';
 import type { BreakoutPlannerProps, PlannerStatus } from './types';
 
 /** BBB default for public.app.breakouts.breakoutRoomLimit. */
@@ -75,6 +76,13 @@ interface MutationResult {
   error?: object;
 }
 
+/** Fetch failure that carries a translatable message key. */
+class PlanError extends Error {
+  constructor(public readonly key: MessageKey) {
+    super(key);
+  }
+}
+
 function errorText(error: unknown): string {
   if (!error) return '';
   try {
@@ -88,6 +96,16 @@ function errorText(error: unknown): string {
 function BreakoutPlanner({ pluginUuid: uuid }: BreakoutPlannerProps): React.ReactElement | null {
   BbbPluginSdk.initialize(uuid);
   const pluginApi: PluginApi = BbbPluginSdk.getPluginApi(uuid);
+
+  // Follows the language the user picked in BBB; switches live when it changes.
+  const localeData = pluginApi.useUiData?.(IntlLocaleUiDataNames.CURRENT_LOCALE, {
+    locale: 'tr',
+    fallbackLocale: 'en',
+  });
+  const locale = localeData?.locale;
+  const fallbackLocale = localeData?.fallbackLocale;
+  const t = useMemo(() => translator(pickMessages(locale, fallbackLocale)), [locale, fallbackLocale]);
+  const dir = directionOf(locale);
 
   const currentUserResponse = pluginApi.useCurrentUser?.();
   const currentUser = currentUserResponse?.data;
@@ -167,13 +185,13 @@ function BreakoutPlanner({ pluginUuid: uuid }: BreakoutPlannerProps): React.Reac
     setInfo('');
     if (!joinData.token) {
       setStatus('error');
-      setError(messages.noToken);
+      setError(t('noToken'));
       return;
     }
     const url = safePlanUrl(joinData.url, __DEFAULT_PLAN_URL__);
     if (!url) {
       setStatus('error');
-      setError(messages.fetchFailed);
+      setError(t('fetchFailed'));
       return;
     }
     setStatus('loading');
@@ -185,22 +203,20 @@ function BreakoutPlanner({ pluginUuid: uuid }: BreakoutPlannerProps): React.Reac
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ token: joinData.token }),
       });
-      if (response.status === 401) throw new Error(messages.tokenExpired);
-      if (response.status === 404) throw new Error(messages.notFound);
-      if (!response.ok) throw new Error(messages.fetchFailed);
+      if (response.status === 401) throw new PlanError('tokenExpired');
+      if (response.status === 404) throw new PlanError('notFound');
+      if (!response.ok) throw new PlanError('fetchFailed');
       const parsed = parsePlan(await response.json());
       setPlan(parsed);
       setStatus(parsed.rooms.length ? 'ready' : 'error');
-      if (!parsed.rooms.length) setError(messages.noRooms);
+      if (!parsed.rooms.length) setError(t('noRooms'));
     } catch (reason) {
       pluginLogger.error('bbb-breakout-plugin: plan fetch failed', reason);
       setPlan(null);
       setStatus('error');
-      const text = reason instanceof Error && reason.message && Object.values(messages).includes(reason.message)
-        ? reason.message : messages.fetchFailed;
-      setError(text);
+      setError(t(reason instanceof PlanError ? reason.key : 'fetchFailed'));
     }
-  }, [joinData.token, joinData.url]);
+  }, [joinData.token, joinData.url, t]);
 
   const runAttempt = useCallback((index: number) => {
     if (!plan) return false;
@@ -225,7 +241,7 @@ function BreakoutPlanner({ pluginUuid: uuid }: BreakoutPlannerProps): React.Reac
     statusRef.current = 'starting';
     if (!runAttempt(0) && !runAttempt(2)) {
       setStatus('error');
-      setError(messages.mutationFailed);
+      setError(t('mutationFailed'));
       return;
     }
     // No rooms within the window means BBB did not start them (or we cannot see them).
@@ -235,10 +251,10 @@ function BreakoutPlanner({ pluginUuid: uuid }: BreakoutPlannerProps): React.Reac
       attemptRef.current = -1;
       setStatus('error');
       setError(roomsResponse?.error
-        ? messages.startTimeoutUnverified(START_TIMEOUT_MS / 1000)
-        : messages.startTimeout(START_TIMEOUT_MS / 1000));
+        ? t('startTimeoutUnverified', { seconds: START_TIMEOUT_MS / 1000 })
+        : t('startTimeout', { seconds: START_TIMEOUT_MS / 1000 }));
     }, START_TIMEOUT_MS);
-  }, [plan, breakoutsRunning, runAttempt, clearTimers, roomsResponse?.error]);
+  }, [plan, breakoutsRunning, runAttempt, clearTimers, roomsResponse?.error, t]);
 
   // Handles the mutation result of the attempt in flight; falls back to the next payload shape on error.
   const handleResult = useCallback((result: MutationResult | null, isFull: boolean) => {
@@ -253,7 +269,7 @@ function BreakoutPlanner({ pluginUuid: uuid }: BreakoutPlannerProps): React.Reac
         attemptRef.current = -1;
         clearTimers();
         setStatus('error');
-        setError(`${messages.mutationFailed} ${errorText(result.error)}`.trim());
+        setError(`${t('mutationFailed')} ${errorText(result.error)}`.trim());
       }
       return;
     }
@@ -261,7 +277,7 @@ function BreakoutPlanner({ pluginUuid: uuid }: BreakoutPlannerProps): React.Reac
       // Accepted by GraphQL; the start timer keeps running until the rooms actually appear.
       attemptRef.current = -1;
     }
-  }, [status, runAttempt, clearTimers]);
+  }, [status, runAttempt, clearTimers, t]);
 
   useEffect(() => { handleResult(resultFull as MutationResult | null, true); }, [resultFull]);
   useEffect(() => { handleResult(resultLegacy as MutationResult | null, false); }, [resultLegacy]);
@@ -273,9 +289,9 @@ function BreakoutPlanner({ pluginUuid: uuid }: BreakoutPlannerProps): React.Reac
       clearTimers();
       setStatus('started');
       setError('');
-      setInfo(messages.started);
+      setInfo(t('started'));
       pluginApi.uiCommands?.notification?.send({
-        message: messages.started,
+        message: t('started'),
         icon: 'rooms',
         type: NotificationTypeUiCommand.SUCCESS,
       });
@@ -325,15 +341,15 @@ function BreakoutPlanner({ pluginUuid: uuid }: BreakoutPlannerProps): React.Reac
     }
     pluginApi.setActionButtonDropdownItems([
       new ActionButtonDropdownOption({
-        label: messages.button,
+        label: t('button'),
         icon: 'rooms',
-        tooltip: messages.buttonTooltip,
+        tooltip: t('buttonTooltip'),
         allowed: true,
         dataTest: 'bbbBreakoutPluginOpen',
         onClick: () => setOpen(true),
       }),
     ]);
-  }, [isModerator]);
+  }, [isModerator, t]);
 
   useEffect(() => {
     if (open) loadPlan();
@@ -353,6 +369,8 @@ function BreakoutPlanner({ pluginUuid: uuid }: BreakoutPlannerProps): React.Reac
 
   const panel = (
     <Panel
+      t={t}
+      dir={dir}
       status={status}
       error={error}
       info={info}

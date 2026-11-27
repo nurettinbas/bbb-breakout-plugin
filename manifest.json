@@ -1,7 +1,7 @@
 {
   "requiredSdkVersion": "~0.0.105",
   "name": "BbbBreakoutPlugin",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "javascriptEntrypointUrl": "BbbBreakoutPlugin.js",
   "enabledForBreakoutRooms": false
 }
